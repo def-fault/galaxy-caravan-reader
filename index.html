@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Galaxy Caravan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 16% 110%,#265077,transparent 64%),radial-gradient(ellipse at 93% 0,#312452,transparent 62%),#060e20;color:#f4f7ff;display:grid;place-items:center;min-height:100svh;font:16px system-ui}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(#affc 1px,transparent 1.6px) 0 0/127px 139px,radial-gradient(#fff7 1px,transparent 1.5px) 23px 21px/83px 79px;opacity:.48;pointer-events:none}
+form{width:min(90vw,410px);text-align:center;padding:28px}h1{font:clamp(28px,7vw,42px) Georgia;margin:14px 0 34px}svg{color:#ffdba0}input,button{display:block;border:1px solid #6385a6;border-radius:8px;width:100%;padding:15px;background:#091729;color:white;font:inherit;margin:12px 0}button{background:#c5e6ff;color:#0b1e38;font-weight:bold;cursor:pointer}p{height:24px;color:#c0dbf9;font-size:14px}button:disabled{opacity:.6}
+</style>
+<form><svg width="82" height="82" viewBox="-50 -50 100 100" stroke="currentColor" fill="none"><circle r="37"/><circle r="32" stroke-dasharray="1 6.18"/><path d="M0 -48L7 -7 43 0 7 7 0 48 -7 7 -43 0 -7 -7Z"/><path fill="currentColor" d="M0 -48V0L7 -7ZM0 48V0L-7 7Z"/></svg>
+<h1>Galaxy Caravan</h1>
+<input type=password autocomplete=current-password placeholder="비밀번호" aria-label="비밀번호" required>
+<button>서재 열기</button><p role=status>가로 화면에서 읽기를 권장합니다.</p></form>
+<script>
+const form=document.querySelector('form'),msg=document.querySelector('p')
+async function load(url){
+ const r=await fetch(url,{cache:'no-cache'})
+ if(!r.ok)throw Error('download')
+ return new Uint8Array(await r.arrayBuffer())
+}
+form.onsubmit=async e=>{
+ e.preventDefault()
+ const input=form.querySelector('input'),btn=form.querySelector('button')
+ btn.disabled=true
+ msg.textContent='비밀번호를 확인하고 있어요…'
+ let checking=false
+ try{
+ const bytes=await load('reader.bin'),sub=crypto.subtle
+ const base=await sub.importKey('raw',new TextEncoder().encode(input.value),'PBKDF2',false,['deriveKey'])
+ const key=await sub.deriveKey({name:'PBKDF2',salt:bytes.slice(0,16),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])
+ const open=b=>sub.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.subarray(12))
+ checking=true
+ const [html,file,index]=JSON.parse(new TextDecoder().decode(await open(bytes.subarray(16))))
+ checking=false
+ msg.textContent='일러스트를 불러오고 있어요…'
+ const images=new Uint8Array(await open(await load(file)))
+ let offset=0
+ window.gcArt={}
+ for(const [id,length] of index){
+ window.gcArt[id]=URL.createObjectURL(new Blob([images.subarray(offset,offset+length)],{type:'image/webp'}))
+ offset+=length
+ }
+ input.value=''
+ document.open();document.write(html.replace('__SERPENT__',window.gcArt['cast/serpent']));document.close()
+ }catch(err){btn.disabled=false;msg.textContent=checking?'비밀번호가 맞지 않아요.':'서재를 열 수 없어요. 새로고침해 주세요.';input.select()}
+}
+</script></html>
