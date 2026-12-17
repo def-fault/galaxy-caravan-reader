@@ -34,11 +34,11 @@ form.onsubmit=async e=>{
  let offset=0
  window.gcArt={}
  for(const [id,length] of index){
- window.gcArt[id]=URL.createObjectURL(new Blob([images.subarray(offset,offset+length)],{type:'image/webp'}))
+ window.gcArt[id]=URL.createObjectURL(new Blob([images.subarray(offset,offset+length)],{type:id==='Noveltime.mp3'?'audio/mpeg':'image/webp'}))
  offset+=length
  }
  input.value=''
- document.open();document.write(html.replace('__SERPENT__',window.gcArt['cast/serpent']));document.close()
+ document.open();document.write(html.replace('src="Noveltime.mp3"','src="'+window.gcArt['Noveltime.mp3']+'"').replace('__SERPENT__',window.gcArt['cast/serpent']));document.close()
  }catch(err){btn.disabled=false;msg.textContent=checking?'비밀번호가 맞지 않아요.':'서재를 열 수 없어요. 새로고침해 주세요.';input.select()}
 }
 </script></html>
