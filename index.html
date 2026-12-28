@@ -34,7 +34,7 @@ form.onsubmit=async e=>{
  let offset=0
  window.gcArt={}
  for(const [id,length] of index){
- window.gcArt[id]=URL.createObjectURL(new Blob([images.subarray(offset,offset+length)],{type:id==='Noveltime.mp3'?'audio/mpeg':'image/webp'}))
+ window.gcArt[id]=URL.createObjectURL(new Blob([images.subarray(offset,offset+length)],{type:id.endsWith('.mp3')?'audio/mpeg':'image/webp'}))
  offset+=length
  }
  input.value=''
